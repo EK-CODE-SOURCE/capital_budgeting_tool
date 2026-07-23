@@ -1,0 +1,1214 @@
+<meta charset="UTF-8">
+<title>Capital Budgeting Tool — Project Appraisal</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --paper: #eef2f0;
+    --surface: #ffffff;
+    --surface-alt: #e6ece9;
+    --ink: #16211f;
+    --ink-muted: #5b6b65;
+    --line: #d7ded9;
+    --focus: #2a78d6;
+    --font-display: "Iowan Old Style", "Palatino Linotype", Georgia, "Times New Roman", serif;
+    --font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+
+    --series-1: #2a78d6;
+    --series-2: #eb6834;
+    --status-good: #0ca30c;
+    --status-warning: #fab219;
+    --status-serious: #ec835a;
+    --status-critical: #d03b3b;
+    --chart-muted: #898781;
+    --gridline: #e1e0d9;
+    --axis-line: #c3c2b7;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #101613;
+      --surface: #181f1c;
+      --surface-alt: #1f2a25;
+      --ink: #eef3f0;
+      --ink-muted: #9db3ac;
+      --line: #2b3a34;
+      --focus: #3987e5;
+      --series-1: #3987e5;
+      --series-2: #d95926;
+      --gridline: #2c2c2a;
+      --axis-line: #383835;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper: #101613; --surface: #181f1c; --surface-alt: #1f2a25; --ink: #eef3f0;
+    --ink-muted: #9db3ac; --line: #2b3a34; --focus: #3987e5;
+    --series-1: #3987e5; --series-2: #d95926; --gridline: #2c2c2a; --axis-line: #383835;
+  }
+  :root[data-theme="light"] {
+    --paper: #eef2f0; --surface: #ffffff; --surface-alt: #e6ece9; --ink: #16211f;
+    --ink-muted: #5b6b65; --line: #d7ded9; --focus: #2a78d6;
+    --series-1: #2a78d6; --series-2: #eb6834; --gridline: #e1e0d9; --axis-line: #c3c2b7;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-body);
+    padding: 2.5rem 1rem;
+    line-height: 1.5;
+  }
+  #app { width: 100%; max-width: 760px; display: flex; flex-direction: column; gap: 1rem; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 1.75rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.1rem;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    margin: 0;
+  }
+  h1.display { font-family: var(--font-display); font-size: 1.9rem; margin: 0; text-wrap: balance; }
+  .subtitle { color: var(--ink-muted); margin: -0.6rem 0 0; }
+
+  .field { display: flex; flex-direction: column; gap: 0.35rem; flex: 1; }
+  .field-label { font-size: 0.85rem; font-weight: 600; color: var(--ink); }
+  .field-hint { font-weight: 400; color: var(--ink-muted); font-size: 0.78rem; }
+  .field-row { display: flex; gap: 1.25rem; flex-wrap: wrap; }
+  .field-secondary { flex: 1; min-width: 220px; }
+
+  input[type="text"], input[type="number"] {
+    font-family: var(--font-body);
+    font-size: 1rem;
+    padding: 0.6rem 0.75rem;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: var(--surface-alt);
+    color: var(--ink);
+    width: 100%;
+  }
+  input:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+  input.invalid { border-color: var(--status-critical); }
+  svg .hit { cursor: pointer; }
+  svg .hit:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+  .pct-input { position: relative; display: flex; align-items: center; }
+  .pct-input input { padding-right: 1.9rem; }
+  .pct-input span { position: absolute; right: 0.75rem; color: var(--ink-muted); pointer-events: none; }
+
+  select {
+    font-family: var(--font-body);
+    font-size: 1rem;
+    padding: 0.45rem 0.6rem;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: var(--surface-alt);
+    color: var(--ink);
+    width: 100%;
+  }
+  select:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+
+  .calc-details { margin-top: 0.6rem; border-top: 1px dashed var(--line); padding-top: 0.5rem; }
+  .calc-details summary { cursor: pointer; font-size: 0.82rem; color: var(--focus); font-weight: 600; }
+  .calc-body { display: flex; flex-direction: column; gap: 0.65rem; margin-top: 0.65rem; }
+  .calc-row { display: flex; gap: 0.6rem; }
+  .calc-field { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.8rem; color: var(--ink-muted); flex: 1; min-width: 0; }
+  .calc-field .pct-input input, .calc-field select { font-size: 0.88rem; padding: 0.45rem 0.6rem; }
+  .calc-subsection { border-top: 1px solid var(--line); padding-top: 0.55rem; display: flex; flex-direction: column; gap: 0.6rem; }
+  .calc-subtitle { margin: 0; font-size: 0.8rem; font-weight: 600; color: var(--ink); }
+  .mode-toggle { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; align-self: flex-start; }
+  .mode-btn { font-family: var(--font-body); font-size: 0.76rem; padding: 0.4rem 0.7rem; border: none; background: var(--surface-alt); color: var(--ink-muted); cursor: pointer; }
+  .mode-btn + .mode-btn { border-left: 1px solid var(--line); }
+  .mode-btn.active { background: var(--focus); color: var(--surface); }
+  .computed-line { margin: 0; font-size: 0.85rem; color: var(--ink); }
+  .computed-line strong { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+  .calc-note { margin: 0; font-size: 0.74rem; color: var(--ink-muted); font-style: italic; }
+
+  .cf-table { display: flex; flex-direction: column; gap: 0.4rem; }
+  .cf-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 2rem;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  .cf-header { font-size: 0.78rem; color: var(--ink-muted); font-family: var(--font-mono); text-transform: uppercase; letter-spacing: 0.04em; }
+  .cf-label { font-size: 0.92rem; }
+  .cf-remove {
+    width: 2rem; height: 2rem; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--surface-alt); color: var(--ink-muted); cursor: pointer; font-size: 1rem; line-height: 1;
+  }
+  .cf-remove:hover { color: var(--status-critical); border-color: var(--status-critical); }
+  .cf-remove-spacer { width: 2rem; height: 2rem; }
+
+  .btn {
+    align-self: flex-start;
+    font-family: var(--font-body);
+    font-size: 0.92rem;
+    border-radius: 8px;
+    padding: 0.6rem 1rem;
+    border: 1px solid var(--line);
+    background: var(--surface-alt);
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .btn:hover { filter: brightness(0.97); }
+
+  .rec-card { gap: 0.75rem; }
+  .rec-badge {
+    display: inline-flex; align-items: center; gap: 0.45rem; align-self: flex-start;
+    padding: 0.35rem 0.75rem 0.35rem 0.6rem; border-radius: 999px;
+    background: color-mix(in srgb, var(--badge-color) 16%, var(--surface));
+    color: var(--badge-color); font-weight: 600; font-size: 0.85rem;
+    border: 1px solid color-mix(in srgb, var(--badge-color) 45%, var(--surface));
+  }
+  .rec-badge svg { width: 16px; height: 16px; flex-shrink: 0; }
+  .rec-headline { font-family: var(--font-display); font-style: italic; font-size: 1.15rem; margin: 0; }
+  .reasons { margin: 0; padding-left: 1.2rem; display: flex; flex-direction: column; gap: 0.35rem; color: var(--ink); font-size: 0.92rem; }
+
+  .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 1rem; }
+  .stat-tile { display: flex; flex-direction: column; gap: 0.15rem; }
+  .stat-label { margin: 0; font-size: 0.78rem; color: var(--ink-muted); }
+  .stat-value { margin: 0; font-size: 1.4rem; font-weight: 600; color: var(--ink); }
+  .caveat { margin: 0; font-size: 0.8rem; color: var(--ink-muted); }
+
+  .chart-card { gap: 0.6rem; }
+  .chart-title { margin: 0; font-weight: 600; font-size: 0.95rem; }
+  .chart-scroll { overflow-x: auto; }
+  .chart-scroll svg { display: block; width: 100%; height: auto; min-width: 480px; }
+  svg text { font-family: var(--font-body); }
+
+  .viz-legend { display: flex; gap: 1rem; flex-wrap: wrap; }
+  .legend-item { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.82rem; color: var(--ink-muted); }
+  .legend-swatch { display: inline-block; width: 12px; height: 12px; border-radius: 2px; }
+  .legend-swatch.legend-line { height: 3px; border-radius: 2px; align-self: center; }
+
+  .table-toggle summary { cursor: pointer; font-size: 0.82rem; color: var(--ink-muted); }
+  .table-toggle table { width: 100%; border-collapse: collapse; margin-top: 0.6rem; font-size: 0.85rem; font-variant-numeric: tabular-nums; font-family: var(--font-mono); }
+  .table-toggle th, .table-toggle td { text-align: right; padding: 0.35rem 0.5rem; border-bottom: 1px solid var(--line); }
+  .table-toggle th:first-child, .table-toggle td:first-child { text-align: left; }
+
+  .empty-note { color: var(--ink-muted); font-size: 0.9rem; font-style: italic; }
+
+  .viz-tooltip {
+    position: fixed; z-index: 20; pointer-events: none; opacity: 0; transition: opacity 0.1s ease;
+    background: var(--ink); color: var(--paper); border-radius: 8px; padding: 0.5rem 0.65rem;
+    font-size: 0.8rem; box-shadow: 0 4px 14px rgba(0,0,0,0.25); max-width: 220px;
+  }
+  .viz-tooltip.visible { opacity: 1; }
+  .tip-title { font-weight: 600; margin-bottom: 0.25rem; }
+  .tip-row { display: flex; justify-content: space-between; gap: 0.75rem; align-items: center; }
+  .tip-key { display: flex; align-items: center; gap: 0.35rem; }
+  .tip-key::before { content: ''; display: inline-block; width: 10px; height: 2px; background: var(--key-color, currentColor); }
+  .tip-value { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+  @media (max-width: 480px) {
+    .stat-grid { grid-template-columns: repeat(2, 1fr); }
+    .calc-row { flex-direction: column; }
+  }
+</style>
+
+<div id="app"></div>
+
+<script>
+(function () {
+
+  // ---------------------------------------------------------------------
+  // Financial engine — pure functions over cashFlows[0..N] (index 0 = the
+  // signed initial outlay) and a decimal rate. Every function returns null
+  // (never NaN/throws) on an undefined case; the render layer prints "—".
+  // ---------------------------------------------------------------------
+
+  function npv(cashFlows, rate) {
+    var total = 0;
+    for (var t = 0; t < cashFlows.length; t++) total += cashFlows[t] / Math.pow(1 + rate, t);
+    return total;
+  }
+
+  function npvDerivative(cashFlows, rate) {
+    var total = 0;
+    for (var t = 0; t < cashFlows.length; t++) total += (-t) * cashFlows[t] / Math.pow(1 + rate, t + 1);
+    return total;
+  }
+
+  function countSignChanges(cashFlows) {
+    var prevSign = 0, changes = 0;
+    for (var i = 0; i < cashFlows.length; i++) {
+      if (cashFlows[i] === 0) continue;
+      var sign = cashFlows[i] > 0 ? 1 : -1;
+      if (prevSign !== 0 && sign !== prevSign) changes++;
+      prevSign = sign;
+    }
+    return changes;
+  }
+
+  function findNpvBracket(cashFlows) {
+    var lo = -0.99, hi = 10.0, steps = 400;
+    var prevR = lo, prevVal = npv(cashFlows, lo);
+    for (var i = 1; i <= steps; i++) {
+      var r = lo + (hi - lo) * i / steps;
+      var val = npv(cashFlows, r);
+      if (isFinite(prevVal) && isFinite(val) && ((prevVal < 0) !== (val < 0))) return { lo: prevR, hi: r };
+      prevR = r; prevVal = val;
+    }
+    return null;
+  }
+
+  function irr(cashFlows, opts) {
+    opts = opts || {};
+    var guess = opts.guess != null ? opts.guess : 0.1;
+    var maxIter = opts.maxIter || 100;
+    var tol = opts.tol || 1e-7;
+
+    var result = { value: null, converged: false, multipleSignChanges: countSignChanges(cashFlows) > 1 };
+
+    var r = guess, converged = false;
+    for (var i = 0; i < maxIter; i++) {
+      if (r <= -1) break;
+      var f = npv(cashFlows, r);
+      var fp = npvDerivative(cashFlows, r);
+      if (fp === 0) break;
+      var rNext = r - f / fp;
+      if (!isFinite(rNext) || rNext <= -1) break;
+      if (Math.abs(rNext - r) < tol) { r = rNext; converged = true; break; }
+      r = rNext;
+    }
+    if (converged && isFinite(r) && r > -1) { result.value = r; result.converged = true; return result; }
+
+    var bracket = findNpvBracket(cashFlows);
+    if (bracket) {
+      var lo = bracket.lo, hi = bracket.hi;
+      var fLo = npv(cashFlows, lo);
+      for (var j = 0; j < 200; j++) {
+        var mid = (lo + hi) / 2;
+        var fMid = npv(cashFlows, mid);
+        if (Math.abs(fMid) < tol || (hi - lo) < 1e-9) { result.value = mid; result.converged = true; return result; }
+        if ((fLo < 0) === (fMid < 0)) { lo = mid; fLo = fMid; } else { hi = mid; }
+      }
+      result.value = (lo + hi) / 2;
+      result.converged = true;
+      return result;
+    }
+    return result;
+  }
+
+  function cumulative(series) {
+    var out = [], running = 0;
+    for (var i = 0; i < series.length; i++) { running += series[i]; out.push(running); }
+    return out;
+  }
+
+  function paybackPeriod(series) {
+    var cum = 0;
+    for (var t = 0; t < series.length; t++) {
+      var prevCum = cum;
+      cum += series[t];
+      if (cum >= 0) {
+        if (t === 0) return { years: 0, recovered: true };
+        var flowThisYear = series[t];
+        if (flowThisYear === 0) return { years: t, recovered: true };
+        var frac = (t - 1) + (-prevCum / flowThisYear);
+        return { years: frac, recovered: true };
+      }
+    }
+    return { years: null, recovered: false };
+  }
+
+  function mirr(cashFlows, financeRate, reinvestRate) {
+    var n = cashFlows.length - 1;
+    if (n <= 0) return null;
+    var negPV = 0, posFV = 0;
+    for (var t = 0; t < cashFlows.length; t++) {
+      if (cashFlows[t] < 0) negPV += cashFlows[t] / Math.pow(1 + financeRate, t);
+      else if (cashFlows[t] > 0) posFV += cashFlows[t] * Math.pow(1 + reinvestRate, n - t);
+    }
+    if (negPV === 0 || posFV === 0) return null;
+    var ratio = posFV / -negPV;
+    if (ratio <= 0) return null;
+    return Math.pow(ratio, 1 / n) - 1;
+  }
+
+  function profitabilityIndex(cashFlows, rate) {
+    if (cashFlows[0] >= 0) return null;
+    var pvFuture = 0;
+    for (var t = 1; t < cashFlows.length; t++) pvFuture += cashFlows[t] / Math.pow(1 + rate, t);
+    return pvFuture / -cashFlows[0];
+  }
+
+  function npvProfile(cashFlows, minRate, maxRate, steps) {
+    steps = steps || 60;
+    var pts = [];
+    for (var i = 0; i <= steps; i++) {
+      var r = minRate + (maxRate - minRate) * i / steps;
+      pts.push({ rate: r, npv: npv(cashFlows, r) });
+    }
+    return pts;
+  }
+
+  function profileRange(rate, irrValue) {
+    var refs = [rate, 0.1];
+    if (irrValue != null && isFinite(irrValue)) refs.push(irrValue);
+    var maxRef = Math.max.apply(null, refs);
+    var maxRate = Math.min(5, Math.max(0.5, maxRef * 1.6));
+    return { minRate: -0.2, maxRate: maxRate };
+  }
+
+  // ---------------------------------------------------------------------
+  // Recommendation — NPV sign is the primary, authoritative signal; IRR
+  // and MIRR only ever corroborate or demote toward "marginal," never
+  // independently flip an NPV-driven accept/reject.
+  // ---------------------------------------------------------------------
+
+  function recommend(p) {
+    var cashFlows = p.cashFlows, npvVal = p.npv, irrRes = p.irr, mirrVal = p.mirr, hurdle = p.hurdleRate, piVal = p.pi;
+    var reasons = [];
+    var outlayMag = Math.abs(cashFlows[0]) || 1;
+    var tolerance = outlayMag * 0.005;
+
+    var status = npvVal > tolerance ? 'accept' : (npvVal < -tolerance ? 'reject' : 'marginal');
+
+    if (irrRes && irrRes.converged && irrRes.value != null) {
+      if (irrRes.value > hurdle) {
+        reasons.push('IRR (' + fmtPct(irrRes.value) + ') exceeds the discount rate (' + fmtPct(hurdle) + ').');
+        if (irrRes.value - hurdle < 0.01 && status === 'accept') {
+          status = 'marginal';
+          reasons.push('IRR is only marginally above the hurdle rate — a small change in assumptions could flip the decision.');
+        }
+      } else {
+        reasons.push('IRR (' + fmtPct(irrRes.value) + ') is below the discount rate (' + fmtPct(hurdle) + ').');
+      }
+    } else {
+      reasons.push('IRR could not be calculated for this cash-flow pattern; NPV and MIRR are relied on instead.');
+    }
+
+    if (irrRes && irrRes.multipleSignChanges) {
+      reasons.push('This project’s cash flows change sign more than once, so IRR may not be a unique measure — rely on NPV and MIRR instead.');
+      if (status === 'accept') status = 'marginal';
+    }
+
+    if (mirrVal != null) {
+      if (mirrVal < hurdle) {
+        reasons.push('MIRR (' + fmtPct(mirrVal) + '), which uses a more realistic reinvestment assumption, falls below the hurdle rate.');
+        if (status === 'accept') status = 'marginal';
+      } else {
+        reasons.push('MIRR (' + fmtPct(mirrVal) + ') also clears the hurdle rate.');
+      }
+    }
+
+    if (piVal != null) {
+      reasons.push('Profitability index of ' + piVal.toFixed(2) + ' — each dollar invested returns ' + (piVal >= 1 ? 'more' : 'less') + ' than a dollar of present value.');
+    }
+
+    var headline;
+    if (status === 'accept') headline = 'is expected to create value — a reasonable case to move forward.';
+    else if (status === 'reject') headline = 'is expected to destroy value — not a strong case to move forward as structured.';
+    else headline = 'shows mixed signals — treat it as marginal and stress-test the assumptions before committing.';
+
+    return { status: status, headline: headline, reasons: reasons };
+  }
+
+  // ---------------------------------------------------------------------
+  // Formatting
+  // ---------------------------------------------------------------------
+
+  function fmtUSDCompact(n) {
+    if (n == null || !isFinite(n)) return '—';
+    var sign = n < 0 ? '-' : '';
+    var v = Math.abs(n);
+    if (v >= 1e9) return sign + '$' + (v / 1e9).toFixed(1) + 'B';
+    if (v >= 1e6) return sign + '$' + (v / 1e6).toFixed(1) + 'M';
+    if (v >= 1e3) return sign + '$' + (v / 1e3).toFixed(1) + 'K';
+    return sign + '$' + v.toFixed(0);
+  }
+  function fmtUSDFull(n) {
+    if (n == null || !isFinite(n)) return '—';
+    var sign = n < 0 ? '-' : '';
+    return sign + '$' + Math.abs(n).toLocaleString('en-US', { maximumFractionDigits: 0 });
+  }
+  function fmtPct(n, digits) {
+    if (n == null || !isFinite(n)) return '—';
+    digits = digits == null ? 1 : digits;
+    return (n * 100).toFixed(digits) + '%';
+  }
+  function fmtYears(n) {
+    if (n == null || !isFinite(n)) return '—';
+    return n.toFixed(1) + ' yrs';
+  }
+  function fmtPctNum(n, digits) {
+    digits = digits == null ? 2 : digits;
+    return isFinite(n) ? n.toFixed(digits) + '%' : '—';
+  }
+  function escapeHtml(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+  function escapeAttr(s) {
+    return escapeHtml(s).replace(/"/g, '&quot;');
+  }
+
+  // ---------------------------------------------------------------------
+  // State
+  // ---------------------------------------------------------------------
+
+  var state = {
+    projectName: '',
+    discountRatePct: 10,
+    reinvestRatePct: 10,
+    reinvestTouched: false,
+    discountTouched: false,
+    discountCalcOpen: false,
+    reinvestCalcOpen: false,
+    cashFlows: [-10000, 3000, 4000, 4000, 3000, 2000],
+
+    // Real-estate rate calculators — see "Rate calculators" section below.
+    discountMode: 'leveraged',       // 'leveraged' | 'allEquity'
+    ltvPct: 70,
+    mortgageRatePct: 7,
+    equityYieldMode: 'build',        // 'direct' | 'build'
+    equityYieldDirectPct: 12,
+    riskFreeRatePct: 4.2,
+    propertyType: 'multifamily',
+    propertyTypePremiumPct: 1.5,
+    marketTier: 'primary',
+    marketTierPremiumPct: 0,
+    renovationScope: 'moderate',
+    renovationScopePremiumPct: 2.0,
+    illiquidityPremiumPct: 1.5,
+    reinvestCalcSpreadPct: 0.5
+  };
+
+  // ---------------------------------------------------------------------
+  // Rate calculators — real-estate metrics -> discount rate / reinvestment
+  // rate. These only ever WRITE into state.discountRatePct / reinvestRatePct
+  // (and only when the user hasn't typed into those fields directly — see
+  // discountTouched/reinvestTouched). The NPV/IRR/MIRR engine above always
+  // reads state.discountRatePct / the resolved reinvestment rate exactly as
+  // before; it has no idea these calculators exist.
+  //
+  // Discount rate uses the real-estate "Band of Investment" (mortgage-
+  // equity) technique rather than corporate WACC: an LTV-weighted blend of
+  // a mortgage rate and a required equity yield rate, since that's how
+  // real estate deals are actually underwritten. Dropdown premiums below
+  // are illustrative rule-of-thumb starting points, not appraisals — they
+  // pre-fill an editable field, they never lock it.
+  // ---------------------------------------------------------------------
+
+  var PROPERTY_TYPE_OPTIONS = [
+    { key: 'multifamily', label: 'Multifamily' },
+    { key: 'industrial', label: 'Industrial' },
+    { key: 'retail', label: 'Retail' },
+    { key: 'office', label: 'Office' },
+    { key: 'hospitality', label: 'Hospitality' },
+    { key: 'other', label: 'Other / mixed-use' }
+  ];
+  var PROPERTY_TYPE_PREMIUMS = { multifamily: 1.5, industrial: 1.5, retail: 2.5, office: 3.0, hospitality: 4.0, other: 2.5 };
+
+  var MARKET_TIER_OPTIONS = [
+    { key: 'primary', label: 'Primary / gateway market' },
+    { key: 'secondary', label: 'Secondary market' },
+    { key: 'tertiary', label: 'Tertiary market' }
+  ];
+  var MARKET_TIER_PREMIUMS = { primary: 0, secondary: 0.75, tertiary: 1.5 };
+
+  var RENOVATION_SCOPE_OPTIONS = [
+    { key: 'light', label: 'Light / cosmetic' },
+    { key: 'moderate', label: 'Moderate / value-add' },
+    { key: 'heavy', label: 'Heavy / gut renovation' }
+  ];
+  var RENOVATION_SCOPE_PREMIUMS = { light: 0.5, moderate: 2.0, heavy: 4.0 };
+
+  function equityYieldPct() {
+    if (state.equityYieldMode === 'direct') return state.equityYieldDirectPct;
+    var parts = [state.riskFreeRatePct, state.propertyTypePremiumPct, state.marketTierPremiumPct, state.renovationScopePremiumPct, state.illiquidityPremiumPct];
+    for (var i = 0; i < parts.length; i++) if (!isFinite(parts[i])) return NaN;
+    return parts.reduce(function (a, b) { return a + b; }, 0);
+  }
+
+  function bandOfInvestmentPct() {
+    var ey = equityYieldPct();
+    if (state.discountMode === 'allEquity') return ey;
+    if (!isFinite(ey) || !isFinite(state.ltvPct) || !isFinite(state.mortgageRatePct)) return NaN;
+    var ltv = state.ltvPct / 100;
+    return ltv * state.mortgageRatePct + (1 - ltv) * ey;
+  }
+
+  function reinvestmentCalcPct() {
+    if (!isFinite(state.riskFreeRatePct) || !isFinite(state.reinvestCalcSpreadPct)) return NaN;
+    return state.riskFreeRatePct + state.reinvestCalcSpreadPct;
+  }
+
+  function syncDiscountFromCalculator() {
+    if (state.discountTouched) return;
+    var computed = bandOfInvestmentPct();
+    if (!isFinite(computed)) return;
+    state.discountRatePct = computed;
+    var input = document.getElementById('discountRate');
+    if (input) { input.value = computed; input.classList.remove('invalid'); }
+  }
+
+  function syncReinvestFromCalculator() {
+    if (state.reinvestTouched) return;
+    var computed = reinvestmentCalcPct();
+    if (!isFinite(computed)) return;
+    state.reinvestRatePct = computed;
+    var input = document.getElementById('reinvestRate');
+    if (input) input.value = computed;
+  }
+
+  // ---------------------------------------------------------------------
+  // Compute — reads state, returns every derived value the render layer needs
+  // ---------------------------------------------------------------------
+
+  function compute() {
+    var cashFlows = state.cashFlows.slice();
+    var ratePct = state.discountRatePct;
+    var rateValid = isFinite(ratePct) && ratePct > -100;
+    var out = { cashFlows: cashFlows, years: cashFlows.length - 1, rateValid: rateValid };
+
+    if (!rateValid) {
+      out.rec = { status: 'undefined', headline: 'Enter a discount rate greater than -100% to see results.', reasons: [] };
+      return out;
+    }
+
+    var rate = ratePct / 100;
+    var reinvestPct = state.reinvestTouched ? state.reinvestRatePct : state.discountRatePct;
+    var reinvestRate = isFinite(reinvestPct) ? reinvestPct / 100 : rate;
+
+    out.rate = rate;
+    out.reinvestRate = reinvestRate;
+    out.npv = npv(cashFlows, rate);
+    out.discountedSeries = cashFlows.map(function (v, t) { return v / Math.pow(1 + rate, t); });
+    out.cumulativeNominal = cumulative(cashFlows);
+    out.cumulativeDiscounted = cumulative(out.discountedSeries);
+    out.payback = paybackPeriod(cashFlows);
+    out.discPayback = paybackPeriod(out.discountedSeries);
+    out.irr = irr(cashFlows);
+    out.mirr = cashFlows[0] < 0 ? mirr(cashFlows, rate, reinvestRate) : null;
+    out.pi = profitabilityIndex(cashFlows, rate);
+    var range = profileRange(rate, out.irr.value);
+    out.profile = npvProfile(cashFlows, range.minRate, range.maxRate, 60);
+    out.profileRange = range;
+    out.rec = recommend({ cashFlows: cashFlows, npv: out.npv, irr: out.irr, mirr: out.mirr, hurdleRate: rate, pi: out.pi });
+    return out;
+  }
+
+  // ---------------------------------------------------------------------
+  // Icons (status badge)
+  // ---------------------------------------------------------------------
+
+  function iconCheck() { return '<svg viewBox="0 0 20 20" fill="none"><path d="M4 10.5l4 4 8-9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'; }
+  function iconTriangle() { return '<svg viewBox="0 0 20 20" fill="none"><path d="M10 4l8 13H2z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 9v3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="10" cy="15" r="0.9" fill="currentColor"/></svg>'; }
+  function iconCross() { return '<svg viewBox="0 0 20 20" fill="none"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>'; }
+  function iconDash() { return '<svg viewBox="0 0 20 20" fill="none"><path d="M5 10h10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>'; }
+
+  var STATUS_META = {
+    accept:    { color: 'var(--status-good)',     icon: iconCheck,    label: 'Accept' },
+    marginal:  { color: 'var(--status-warning)',  icon: iconTriangle, label: 'Marginal' },
+    reject:    { color: 'var(--status-critical)', icon: iconCross,    label: 'Reject' },
+    undefined: { color: 'var(--chart-muted)',     icon: iconDash,     label: 'Not enough data' }
+  };
+
+  // ---------------------------------------------------------------------
+  // Chart geometry helpers
+  // ---------------------------------------------------------------------
+
+  var CHART_W = 640, CHART_H = 260;
+  var PAD = { l: 60, r: 20, t: 20, b: 34 };
+
+  function scaleLinear(d0, d1, r0, r1) {
+    return function (v) { return d1 === d0 ? r0 : r0 + (v - d0) * (r1 - r0) / (d1 - d0); };
+  }
+  function niceMax(v) {
+    if (!(v > 0)) return 1;
+    var mag = Math.pow(10, Math.floor(Math.log10(v)));
+    var norm = v / mag;
+    var niceNorm = norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 5 ? 5 : 10;
+    return niceNorm * mag;
+  }
+  function roundedBarPath(x, w, yBase, yTip, value) {
+    var top = Math.min(yBase, yTip), bottom = Math.max(yBase, yTip);
+    var radius = Math.min(4, (bottom - top) / 2, w / 2);
+    if (radius < 0) radius = 0;
+    if (value >= 0) {
+      return 'M ' + x + ',' + bottom +
+        ' L ' + x + ',' + (top + radius) +
+        ' Q ' + x + ',' + top + ' ' + (x + radius) + ',' + top +
+        ' L ' + (x + w - radius) + ',' + top +
+        ' Q ' + (x + w) + ',' + top + ' ' + (x + w) + ',' + (top + radius) +
+        ' L ' + (x + w) + ',' + bottom + ' Z';
+    }
+    return 'M ' + x + ',' + top +
+      ' L ' + x + ',' + (bottom - radius) +
+      ' Q ' + x + ',' + bottom + ' ' + (x + radius) + ',' + bottom +
+      ' L ' + (x + w - radius) + ',' + bottom +
+      ' Q ' + (x + w) + ',' + bottom + ' ' + (x + w) + ',' + (bottom - radius) +
+      ' L ' + (x + w) + ',' + top + ' Z';
+  }
+  function endMarker(cx, cy, color) {
+    return '<circle cx="' + cx + '" cy="' + cy + '" r="6" fill="var(--surface)"/>' +
+           '<circle cx="' + cx + '" cy="' + cy + '" r="4" fill="' + color + '"/>';
+  }
+  function axisLabel(x, y, text, anchor) {
+    return '<text x="' + x + '" y="' + y + '" text-anchor="' + (anchor || 'middle') + '" font-size="10.5" fill="var(--chart-muted)">' + escapeHtml(text) + '</text>';
+  }
+  function jsonAttr(obj) { return escapeAttr(JSON.stringify(obj)); }
+
+  function renderLegend(items) {
+    return '<div class="viz-legend">' + items.map(function (it) {
+      var swatch = '<span class="legend-swatch ' + (it.shape === 'line' ? 'legend-line' : '') + '" style="background:' + it.color + '"></span>';
+      return '<span class="legend-item">' + swatch + escapeHtml(it.label) + '</span>';
+    }).join('') + '</div>';
+  }
+
+  function chartCard(title, bodyHtml, legendHtml, tableHtml) {
+    return '<div class="card chart-card">' +
+      '<p class="chart-title">' + escapeHtml(title) + '</p>' +
+      (legendHtml || '') +
+      '<div class="chart-scroll">' + bodyHtml + '</div>' +
+      (tableHtml ? '<details class="table-toggle"><summary>View as table</summary>' + tableHtml + '</details>' : '') +
+    '</div>';
+  }
+
+  // ---------------------------------------------------------------------
+  // Chart 1 — cash flow by year (grouped bars, nominal vs discounted)
+  // ---------------------------------------------------------------------
+
+  function buildBarChart(c) {
+    var n = c.years;
+    var vals = c.cashFlows.concat(c.discountedSeries);
+    var extent = niceMax(Math.max.apply(null, vals.map(Math.abs).concat([1])));
+    var yScale = scaleLinear(-extent, extent, CHART_H - PAD.b, PAD.t);
+    var y0 = yScale(0);
+    var bandW = (CHART_W - PAD.l - PAD.r) / (n + 1);
+    var barW = Math.min(22, bandW * 0.32);
+    var gap = 2;
+
+    var bars = '', hits = '', xTicks = '', labels = '';
+    for (var t = 0; t <= n; t++) {
+      var bandX0 = PAD.l + t * bandW;
+      var groupCx = bandX0 + bandW / 2;
+      var nomX = groupCx - barW - gap / 2;
+      var discX = groupCx + gap / 2;
+      var nomVal = c.cashFlows[t], discVal = c.discountedSeries[t];
+      var nomY = yScale(nomVal), discY = yScale(discVal);
+
+      bars += '<path d="' + roundedBarPath(nomX, barW, y0, nomY, nomVal) + '" fill="var(--series-1)"></path>';
+      bars += '<path d="' + roundedBarPath(discX, barW, y0, discY, discVal) + '" fill="var(--series-2)"></path>';
+
+      if (t === 0 || t === n) {
+        var labelY = nomVal >= 0 ? Math.min(nomY, discY) - 6 : Math.max(nomY, discY) + 14;
+        labels += axisLabel(groupCx, labelY, fmtUSDCompact(nomVal), 'middle');
+      }
+
+      hits += '<rect class="hit" x="' + bandX0 + '" y="' + PAD.t + '" width="' + bandW + '" height="' + (CHART_H - PAD.t - PAD.b) + '" fill="transparent" tabindex="0" role="img" aria-label="Year ' + t + '" data-tip=\'' + jsonAttr({
+        title: (t === 0 ? 'Initial outlay' : 'Year ' + t),
+        rows: [
+          { label: 'Nominal', value: fmtUSDFull(nomVal), color: 'var(--series-1)' },
+          { label: 'Discounted', value: fmtUSDFull(discVal), color: 'var(--series-2)' }
+        ]
+      }) + '\'></rect>';
+
+      xTicks += axisLabel(groupCx, CHART_H - PAD.b + 16, t === 0 ? '0' : String(t));
+    }
+
+    var yTicks = '', gridlines = '';
+    [-extent, -extent / 2, 0, extent / 2, extent].forEach(function (v) {
+      var y = yScale(v);
+      gridlines += '<line x1="' + PAD.l + '" y1="' + y + '" x2="' + (CHART_W - PAD.r) + '" y2="' + y + '" stroke="' + (v === 0 ? 'var(--axis-line)' : 'var(--gridline)') + '" stroke-width="1"/>';
+      yTicks += axisLabel(PAD.l - 8, y + 3.5, fmtUSDCompact(v), 'end');
+    });
+
+    var svg = '<svg viewBox="0 0 ' + CHART_W + ' ' + CHART_H + '" role="img" aria-label="Cash flow by year, nominal versus discounted">' +
+      gridlines + yTicks + bars + labels + xTicks + hits + '</svg>';
+
+    var legend = renderLegend([{ color: 'var(--series-1)', label: 'Nominal' }, { color: 'var(--series-2)', label: 'Discounted' }]);
+    var table = buildCashFlowTable(c);
+    return chartCard('Cash flow by year', svg, legend, table);
+  }
+
+  function buildCashFlowTable(c) {
+    var rows = c.cashFlows.map(function (v, t) {
+      return '<tr><td>' + (t === 0 ? 'Year 0' : 'Year ' + t) + '</td><td>' + fmtUSDFull(v) + '</td><td>' + fmtUSDFull(c.discountedSeries[t]) + '</td><td>' + fmtUSDFull(c.cumulativeNominal[t]) + '</td><td>' + fmtUSDFull(c.cumulativeDiscounted[t]) + '</td></tr>';
+    }).join('');
+    return '<table><thead><tr><th>Year</th><th>Nominal CF</th><th>Discounted CF</th><th>Cumulative nominal</th><th>Cumulative discounted</th></tr></thead><tbody>' + rows + '</tbody></table>';
+  }
+
+  // ---------------------------------------------------------------------
+  // Chart 2 — cumulative cash flow over time (nominal vs discounted lines)
+  // ---------------------------------------------------------------------
+
+  function buildCumulativeChart(c) {
+    var n = c.years;
+    if (n < 1) return chartCard('Cumulative cash flow', '<p class="empty-note">Add at least one year of cash flow to see this chart.</p>', '', '');
+
+    var vals = c.cumulativeNominal.concat(c.cumulativeDiscounted);
+    var extent = niceMax(Math.max.apply(null, vals.map(Math.abs).concat([1])));
+    var yScale = scaleLinear(-extent, extent, CHART_H - PAD.b, PAD.t);
+    var xScale = scaleLinear(0, n, PAD.l, CHART_W - PAD.r);
+    var y0 = yScale(0);
+
+    function linePath(series) {
+      return 'M ' + series.map(function (v, t) { return xScale(t) + ',' + yScale(v); }).join(' L ');
+    }
+
+    var gridlines = '', yTicks = '';
+    [-extent, -extent / 2, 0, extent / 2, extent].forEach(function (v) {
+      var y = yScale(v);
+      gridlines += '<line x1="' + PAD.l + '" y1="' + y + '" x2="' + (CHART_W - PAD.r) + '" y2="' + y + '" stroke="' + (v === 0 ? 'var(--axis-line)' : 'var(--gridline)') + '" stroke-width="1"/>';
+      yTicks += axisLabel(PAD.l - 8, y + 3.5, fmtUSDCompact(v), 'end');
+    });
+
+    var xTicks = '', hits = '';
+    for (var t = 0; t <= n; t++) {
+      var x = xScale(t);
+      xTicks += axisLabel(x, CHART_H - PAD.b + 16, String(t));
+      hits += '<rect class="hit" x="' + (x - (CHART_W - PAD.l - PAD.r) / n / 2) + '" y="' + PAD.t + '" width="' + ((CHART_W - PAD.l - PAD.r) / n) + '" height="' + (CHART_H - PAD.t - PAD.b) + '" fill="transparent" tabindex="0" role="img" aria-label="Year ' + t + '" data-tip=\'' + jsonAttr({
+        title: 'Year ' + t,
+        rows: [
+          { label: 'Cumulative nominal', value: fmtUSDFull(c.cumulativeNominal[t]), color: 'var(--series-1)' },
+          { label: 'Cumulative discounted', value: fmtUSDFull(c.cumulativeDiscounted[t]), color: 'var(--series-2)' }
+        ]
+      }) + '\'></rect>';
+    }
+
+    var crossings = '';
+    [{ res: c.payback, color: 'var(--series-1)', label: 'Payback' }, { res: c.discPayback, color: 'var(--series-2)', label: 'Discounted payback' }].forEach(function (item) {
+      if (item.res.recovered) {
+        var cx = xScale(item.res.years);
+        crossings += '<circle cx="' + cx + '" cy="' + y0 + '" r="4" fill="' + item.color + '" stroke="var(--surface)" stroke-width="2"/>';
+        crossings += axisLabel(cx, y0 - 10, item.label + ': ' + fmtYears(item.res.years), cx > CHART_W - 140 ? 'end' : 'start');
+      }
+    });
+
+    var svg = '<svg viewBox="0 0 ' + CHART_W + ' ' + CHART_H + '" role="img" aria-label="Cumulative cash flow over time">' +
+      gridlines + yTicks +
+      '<path d="' + linePath(c.cumulativeNominal) + '" fill="none" stroke="var(--series-1)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<path d="' + linePath(c.cumulativeDiscounted) + '" fill="none" stroke="var(--series-2)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' +
+      endMarker(xScale(n), yScale(c.cumulativeNominal[n]), 'var(--series-1)') +
+      endMarker(xScale(n), yScale(c.cumulativeDiscounted[n]), 'var(--series-2)') +
+      crossings + xTicks + hits +
+    '</svg>';
+
+    var legend = renderLegend([{ color: 'var(--series-1)', label: 'Nominal', shape: 'line' }, { color: 'var(--series-2)', label: 'Discounted', shape: 'line' }]);
+    return chartCard('Cumulative cash flow — payback crossings', svg, legend, buildCashFlowTable(c));
+  }
+
+  // ---------------------------------------------------------------------
+  // Chart 3 — NPV profile (NPV vs discount rate)
+  // ---------------------------------------------------------------------
+
+  function buildProfileChart(c) {
+    var profile = c.profile;
+    var npvVals = profile.map(function (p) { return p.npv; });
+    var minV = Math.min(0, Math.min.apply(null, npvVals));
+    var maxV = Math.max(0, Math.max.apply(null, npvVals));
+    var padAmt = (maxV - minV) * 0.08 || 1;
+    var yScale = scaleLinear(minV - padAmt, maxV + padAmt, CHART_H - PAD.b, PAD.t);
+    var xScale = scaleLinear(c.profileRange.minRate, c.profileRange.maxRate, PAD.l, CHART_W - PAD.r);
+    var y0 = yScale(0);
+
+    var linePath = 'M ' + profile.map(function (p) { return xScale(p.rate) + ',' + yScale(p.npv); }).join(' L ');
+
+    var gridlines = '<line x1="' + PAD.l + '" y1="' + y0 + '" x2="' + (CHART_W - PAD.r) + '" y2="' + y0 + '" stroke="var(--axis-line)" stroke-width="1"/>';
+    var yTicks = [minV - padAmt, 0, maxV + padAmt].map(function (v) { return axisLabel(PAD.l - 8, yScale(v) + 3.5, fmtUSDCompact(v), 'end'); }).join('');
+
+    var xTicks = '', hits = '';
+    var tickCount = 6;
+    for (var i = 0; i <= tickCount; i++) {
+      var rate = c.profileRange.minRate + (c.profileRange.maxRate - c.profileRange.minRate) * i / tickCount;
+      var x = xScale(rate);
+      xTicks += axisLabel(x, CHART_H - PAD.b + 16, fmtPct(rate, 0));
+    }
+    var sampleStep = Math.max(1, Math.round(profile.length / 12));
+    for (var s = 0; s < profile.length; s += sampleStep) {
+      var pt = profile[s];
+      hits += '<circle class="hit" cx="' + xScale(pt.rate) + '" cy="' + yScale(pt.npv) + '" r="10" fill="transparent" tabindex="0" role="img" aria-label="Discount rate ' + fmtPct(pt.rate) + '" data-tip=\'' + jsonAttr({
+        title: 'Rate ' + fmtPct(pt.rate),
+        rows: [{ label: 'NPV', value: fmtUSDFull(pt.npv), color: 'var(--series-1)' }]
+      }) + '\'></circle>';
+    }
+
+    var markers = '';
+    if (c.rateValid) {
+      var enteredX = xScale(c.rate);
+      var enteredY = yScale(c.npv);
+      var statusColor = STATUS_META[c.rec.status].color;
+      markers += endMarker(enteredX, enteredY, statusColor);
+      markers += axisLabel(enteredX, enteredY - 12, 'Your rate: ' + fmtPct(c.rate) + ' → ' + fmtUSDCompact(c.npv), enteredX > CHART_W - 160 ? 'end' : 'start');
+      markers += '<circle class="hit" cx="' + enteredX + '" cy="' + enteredY + '" r="12" fill="transparent" tabindex="0" role="img" aria-label="Your entered discount rate" data-tip=\'' + jsonAttr({
+        title: 'Your rate',
+        rows: [{ label: 'Rate', value: fmtPct(c.rate) }, { label: 'NPV', value: fmtUSDFull(c.npv), color: statusColor }]
+      }) + '\'></circle>';
+    }
+    if (c.irr.value != null && c.irr.value >= c.profileRange.minRate && c.irr.value <= c.profileRange.maxRate) {
+      var irrX = xScale(c.irr.value);
+      markers += endMarker(irrX, y0, 'var(--chart-muted)');
+      markers += axisLabel(irrX, y0 + 20, 'IRR: ' + fmtPct(c.irr.value), irrX > CHART_W - 160 ? 'end' : 'start');
+      markers += '<circle class="hit" cx="' + irrX + '" cy="' + y0 + '" r="12" fill="transparent" tabindex="0" role="img" aria-label="IRR crossing" data-tip=\'' + jsonAttr({
+        title: 'IRR',
+        rows: [{ label: 'Rate', value: fmtPct(c.irr.value) }, { label: 'NPV', value: '≈ $0' }]
+      }) + '\'></circle>';
+    }
+
+    var svg = '<svg viewBox="0 0 ' + CHART_W + ' ' + CHART_H + '" role="img" aria-label="NPV profile across discount rates">' +
+      gridlines + yTicks +
+      '<path d="' + linePath + '" fill="none" stroke="var(--series-1)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' +
+      markers + xTicks + hits +
+    '</svg>';
+
+    var note = (c.irr.value == null) ? '<p class="empty-note">IRR could not be pinpointed on this curve.</p>' : '';
+    var table = '<table><thead><tr><th>Point</th><th>Rate</th><th>NPV</th></tr></thead><tbody>' +
+      '<tr><td>Your rate</td><td>' + fmtPct(c.rate) + '</td><td>' + fmtUSDFull(c.npv) + '</td></tr>' +
+      '<tr><td>IRR</td><td>' + (c.irr.value != null ? fmtPct(c.irr.value) : '—') + '</td><td>≈ $0</td></tr>' +
+    '</tbody></table>';
+
+    return chartCard('NPV profile', svg + note, '', table);
+  }
+
+  // ---------------------------------------------------------------------
+  // Tooltip (shared across all three charts)
+  // ---------------------------------------------------------------------
+
+  function attachTooltips(root) {
+    root.querySelectorAll('[data-tip]').forEach(function (el) {
+      el.addEventListener('pointerenter', function (e) { showTooltip(el, e); });
+      el.addEventListener('pointermove', function (e) { positionTooltip(e); });
+      el.addEventListener('focus', function (e) { showTooltip(el, e); });
+      el.addEventListener('pointerleave', hideTooltip);
+      el.addEventListener('blur', hideTooltip);
+    });
+  }
+  function showTooltip(el, e) {
+    var data = JSON.parse(el.getAttribute('data-tip'));
+    var tip = document.getElementById('vizTooltip');
+    tip.innerHTML = '';
+    var title = document.createElement('div');
+    title.className = 'tip-title';
+    title.textContent = data.title;
+    tip.appendChild(title);
+    (data.rows || []).forEach(function (row) {
+      var r = document.createElement('div');
+      r.className = 'tip-row';
+      var key = document.createElement('span');
+      key.className = 'tip-key';
+      key.style.setProperty('--key-color', row.color || 'var(--chart-muted)');
+      key.textContent = row.label;
+      var val = document.createElement('span');
+      val.className = 'tip-value';
+      val.textContent = row.value;
+      r.appendChild(key); r.appendChild(val);
+      tip.appendChild(r);
+    });
+    tip.classList.add('visible');
+    positionTooltip(e);
+  }
+  function positionTooltip(e) {
+    var tip = document.getElementById('vizTooltip');
+    if (!tip.classList.contains('visible')) return;
+    var x, y;
+    if (e && e.clientX != null && (e.clientX !== 0 || e.clientY !== 0)) { x = e.clientX; y = e.clientY; }
+    else if (e && e.target) { var r = e.target.getBoundingClientRect(); x = r.left + r.width / 2; y = r.top; }
+    else { x = 0; y = 0; }
+    var left = x + 14, top = y + 14;
+    if (left + 220 > window.innerWidth) left = x - 220 - 14;
+    tip.style.left = left + 'px';
+    tip.style.top = top + 'px';
+  }
+  function hideTooltip() { document.getElementById('vizTooltip').classList.remove('visible'); }
+
+  // ---------------------------------------------------------------------
+  // Render
+  // ---------------------------------------------------------------------
+
+  function renderRecommendation(c) {
+    var meta = STATUS_META[c.rec.status];
+    var name = state.projectName.trim() ? escapeHtml(state.projectName.trim()) : 'This project';
+    var headlineText = c.rec.status === 'undefined' ? c.rec.headline : (name + ' ' + c.rec.headline);
+    var reasonsHtml = c.rec.reasons.length
+      ? '<ul class="reasons">' + c.rec.reasons.map(function (r) { return '<li>' + escapeHtml(r) + '</li>'; }).join('') + '</ul>'
+      : '';
+    return '<div class="card rec-card">' +
+      '<div class="rec-badge" style="--badge-color:' + meta.color + ';">' + meta.icon() + '<span>' + meta.label + '</span></div>' +
+      '<p class="rec-headline">' + headlineText + '</p>' +
+      reasonsHtml +
+    '</div>';
+  }
+
+  function renderStatTiles(c) {
+    var tiles = [
+      { label: 'Net present value', value: fmtUSDCompact(c.npv) },
+      { label: 'Internal rate of return', value: (c.irr && c.irr.value != null) ? fmtPct(c.irr.value) + (c.irr.multipleSignChanges ? ' *' : '') : '—' },
+      { label: 'Modified IRR (MIRR)', value: c.mirr != null ? fmtPct(c.mirr) : '—' },
+      { label: 'Payback period', value: c.payback && c.payback.recovered ? fmtYears(c.payback.years) : 'Not recovered' },
+      { label: 'Discounted payback', value: c.discPayback && c.discPayback.recovered ? fmtYears(c.discPayback.years) : 'Not recovered' },
+      { label: 'Profitability index', value: c.pi != null ? c.pi.toFixed(2) : '—' }
+    ];
+    var tilesHtml = tiles.map(function (t) {
+      return '<div class="stat-tile"><p class="stat-label">' + t.label + '</p><p class="stat-value">' + t.value + '</p></div>';
+    }).join('');
+    var caveat = (c.irr && c.irr.multipleSignChanges) ? '<p class="caveat">* Cash flows change sign more than once — IRR may not be unique.</p>' : '';
+    return '<div class="card"><div class="stat-grid">' + tilesHtml + '</div>' + caveat + '</div>';
+  }
+
+  function renderResults() {
+    var host = document.getElementById('resultsHost');
+    var c = compute();
+    if (!c.rateValid) {
+      host.innerHTML = renderRecommendation(c);
+      return;
+    }
+    host.innerHTML = renderRecommendation(c) + renderStatTiles(c) + buildBarChart(c) + buildCumulativeChart(c) + buildProfileChart(c);
+    attachTooltips(host);
+  }
+
+  function buildSelect(id, options, selectedKey) {
+    var opts = options.map(function (o) {
+      return '<option value="' + o.key + '"' + (o.key === selectedKey ? ' selected' : '') + '>' + escapeHtml(o.label) + '</option>';
+    }).join('');
+    return '<select id="' + id + '">' + opts + '</select>';
+  }
+
+  function buildDiscountCalcHtml() {
+    var leveragedFields = state.discountMode === 'leveraged'
+      ? '<div class="calc-row">' +
+          '<label class="calc-field"><span>Loan-to-value</span><div class="pct-input"><input type="number" step="1" id="ltvInput" value="' + state.ltvPct + '"><span>%</span></div></label>' +
+          '<label class="calc-field"><span>Mortgage rate</span><div class="pct-input"><input type="number" step="0.1" id="mortgageRateInput" value="' + state.mortgageRatePct + '"><span>%</span></div></label>' +
+        '</div>'
+      : '';
+
+    var equityFields = state.equityYieldMode === 'direct'
+      ? '<label class="calc-field"><span>Target equity yield</span><div class="pct-input"><input type="number" step="0.1" id="equityYieldDirectInput" value="' + state.equityYieldDirectPct + '"><span>%</span></div></label>'
+      : (
+          '<label class="calc-field"><span>Risk-free rate <span class="field-hint">e.g. current 10-yr Treasury</span></span><div class="pct-input"><input type="number" step="0.1" id="riskFreeRateA" class="risk-free-input" value="' + state.riskFreeRatePct + '"><span>%</span></div></label>' +
+          '<div class="calc-row">' +
+            '<label class="calc-field"><span>Property type</span>' + buildSelect('propertyTypeSelect', PROPERTY_TYPE_OPTIONS, state.propertyType) + '</label>' +
+            '<label class="calc-field"><span>Premium</span><div class="pct-input"><input type="number" step="0.1" id="propertyTypePremiumInput" value="' + state.propertyTypePremiumPct + '"><span>%</span></div></label>' +
+          '</div>' +
+          '<div class="calc-row">' +
+            '<label class="calc-field"><span>Market tier</span>' + buildSelect('marketTierSelect', MARKET_TIER_OPTIONS, state.marketTier) + '</label>' +
+            '<label class="calc-field"><span>Premium</span><div class="pct-input"><input type="number" step="0.1" id="marketTierPremiumInput" value="' + state.marketTierPremiumPct + '"><span>%</span></div></label>' +
+          '</div>' +
+          '<div class="calc-row">' +
+            '<label class="calc-field"><span>Renovation scope</span>' + buildSelect('renovationScopeSelect', RENOVATION_SCOPE_OPTIONS, state.renovationScope) + '</label>' +
+            '<label class="calc-field"><span>Premium</span><div class="pct-input"><input type="number" step="0.1" id="renovationScopePremiumInput" value="' + state.renovationScopePremiumPct + '"><span>%</span></div></label>' +
+          '</div>' +
+          '<label class="calc-field"><span>Illiquidity premium</span><div class="pct-input"><input type="number" step="0.1" id="illiquidityPremiumInput" value="' + state.illiquidityPremiumPct + '"><span>%</span></div></label>' +
+          '<p class="calc-note">Dropdown values are illustrative starting points — adjust to your own market and underwriting.</p>' +
+          '<p class="computed-line">Equity yield rate: <strong id="equityYieldComputed">' + fmtPctNum(equityYieldPct()) + '</strong></p>'
+        );
+
+    return '<details class="calc-details" id="discountCalcDetails"' + (state.discountCalcOpen ? ' open' : '') + '>' +
+      '<summary>Calculate from project metrics</summary>' +
+      '<div class="calc-body">' +
+        '<div class="mode-toggle">' +
+          '<button type="button" class="mode-btn' + (state.discountMode === 'leveraged' ? ' active' : '') + '" data-group="discountMode" data-value="leveraged">Leveraged</button>' +
+          '<button type="button" class="mode-btn' + (state.discountMode === 'allEquity' ? ' active' : '') + '" data-group="discountMode" data-value="allEquity">All-equity</button>' +
+        '</div>' +
+        leveragedFields +
+        '<div class="calc-subsection">' +
+          '<p class="calc-subtitle">Equity yield rate</p>' +
+          '<div class="mode-toggle">' +
+            '<button type="button" class="mode-btn' + (state.equityYieldMode === 'direct' ? ' active' : '') + '" data-group="equityYieldMode" data-value="direct">Enter directly</button>' +
+            '<button type="button" class="mode-btn' + (state.equityYieldMode === 'build' ? ' active' : '') + '" data-group="equityYieldMode" data-value="build">Build from components</button>' +
+          '</div>' +
+          equityFields +
+        '</div>' +
+        '<p class="computed-line">Discount rate: <strong id="discountComputedLine">' + fmtPctNum(bandOfInvestmentPct()) + '</strong></p>' +
+      '</div>' +
+    '</details>';
+  }
+
+  function buildReinvestCalcHtml() {
+    return '<details class="calc-details" id="reinvestCalcDetails"' + (state.reinvestCalcOpen ? ' open' : '') + '>' +
+      '<summary>Calculate from risk-free rate</summary>' +
+      '<div class="calc-body">' +
+        '<label class="calc-field"><span>Risk-free rate <span class="field-hint">shared with the discount-rate calculator</span></span><div class="pct-input"><input type="number" step="0.1" id="riskFreeRateB" class="risk-free-input" value="' + state.riskFreeRatePct + '"><span>%</span></div></label>' +
+        '<label class="calc-field"><span>Reinvestment spread</span><div class="pct-input"><input type="number" step="0.1" id="reinvestSpreadInput" value="' + state.reinvestCalcSpreadPct + '"><span>%</span></div></label>' +
+        '<p class="computed-line">Reinvestment rate: <strong id="reinvestComputedLine">' + fmtPctNum(reinvestmentCalcPct()) + '</strong></p>' +
+      '</div>' +
+    '</details>';
+  }
+
+  function refreshDiscountCalc() {
+    var ey = document.getElementById('equityYieldComputed');
+    if (ey) ey.textContent = fmtPctNum(equityYieldPct());
+    var dc = document.getElementById('discountComputedLine');
+    if (dc) dc.textContent = fmtPctNum(bandOfInvestmentPct());
+    syncDiscountFromCalculator();
+    renderResults();
+  }
+
+  function refreshReinvestCalc() {
+    var rc = document.getElementById('reinvestComputedLine');
+    if (rc) rc.textContent = fmtPctNum(reinvestmentCalcPct());
+    syncReinvestFromCalculator();
+    renderResults();
+  }
+
+  function bindNumericCalcField(id, stateKey, onAfter) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('input', function () {
+      var v = parseFloat(this.value);
+      state[stateKey] = this.value === '' ? NaN : (isFinite(v) ? v : NaN);
+      onAfter();
+    });
+  }
+
+  function bindPremiumSelect(selectId, categoryKey, premiumMap, premiumInputId, premiumKey) {
+    var el = document.getElementById(selectId);
+    if (!el) return;
+    el.addEventListener('change', function () {
+      state[categoryKey] = this.value;
+      var suggested = premiumMap[this.value];
+      state[premiumKey] = suggested;
+      var premiumInput = document.getElementById(premiumInputId);
+      if (premiumInput) premiumInput.value = suggested;
+      refreshDiscountCalc();
+    });
+  }
+
+  function bindRateCalculators(host) {
+    document.querySelectorAll('.risk-free-input').forEach(function (el) {
+      el.addEventListener('input', function () {
+        var v = parseFloat(this.value);
+        state.riskFreeRatePct = this.value === '' ? NaN : (isFinite(v) ? v : NaN);
+        document.querySelectorAll('.risk-free-input').forEach(function (other) {
+          if (other !== el) other.value = el.value;
+        });
+        refreshDiscountCalc();
+        refreshReinvestCalc();
+      });
+    });
+    bindNumericCalcField('ltvInput', 'ltvPct', refreshDiscountCalc);
+    bindNumericCalcField('mortgageRateInput', 'mortgageRatePct', refreshDiscountCalc);
+    bindNumericCalcField('equityYieldDirectInput', 'equityYieldDirectPct', refreshDiscountCalc);
+    bindNumericCalcField('propertyTypePremiumInput', 'propertyTypePremiumPct', refreshDiscountCalc);
+    bindNumericCalcField('marketTierPremiumInput', 'marketTierPremiumPct', refreshDiscountCalc);
+    bindNumericCalcField('renovationScopePremiumInput', 'renovationScopePremiumPct', refreshDiscountCalc);
+    bindNumericCalcField('illiquidityPremiumInput', 'illiquidityPremiumPct', refreshDiscountCalc);
+    bindNumericCalcField('reinvestSpreadInput', 'reinvestCalcSpreadPct', refreshReinvestCalc);
+    bindPremiumSelect('propertyTypeSelect', 'propertyType', PROPERTY_TYPE_PREMIUMS, 'propertyTypePremiumInput', 'propertyTypePremiumPct');
+    bindPremiumSelect('marketTierSelect', 'marketTier', MARKET_TIER_PREMIUMS, 'marketTierPremiumInput', 'marketTierPremiumPct');
+    bindPremiumSelect('renovationScopeSelect', 'renovationScope', RENOVATION_SCOPE_PREMIUMS, 'renovationScopePremiumInput', 'renovationScopePremiumPct');
+    host.querySelectorAll('.mode-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        state[this.getAttribute('data-group')] = this.getAttribute('data-value');
+        renderForm();
+        renderResults();
+      });
+    });
+    var discountDetails = document.getElementById('discountCalcDetails');
+    if (discountDetails) discountDetails.addEventListener('toggle', function () { state.discountCalcOpen = this.open; });
+    var reinvestDetails = document.getElementById('reinvestCalcDetails');
+    if (reinvestDetails) reinvestDetails.addEventListener('toggle', function () { state.reinvestCalcOpen = this.open; });
+  }
+
+  function renderForm() {
+    var host = document.getElementById('formCard');
+    var rowsHtml = state.cashFlows.map(function (v, idx) {
+      var label = idx === 0 ? 'Initial outlay (Year 0)' : 'Year ' + idx;
+      var removable = idx !== 0;
+      return '<div class="cf-row">' +
+        '<span class="cf-label">' + label + '</span>' +
+        '<input type="number" step="any" class="cf-input" data-index="' + idx + '" value="' + v + '" aria-label="' + escapeAttr(label) + ' cash flow">' +
+        (removable ? '<button type="button" class="cf-remove" data-index="' + idx + '" aria-label="Remove ' + escapeAttr(label) + '">×</button>' : '<span class="cf-remove-spacer"></span>') +
+      '</div>';
+    }).join('');
+
+    host.innerHTML =
+      '<label class="field">' +
+        '<span class="field-label">Project name</span>' +
+        '<input type="text" id="projectName" value="' + escapeAttr(state.projectName) + '" placeholder="e.g. 123 Main St kitchen &amp; bath renovation">' +
+      '</label>' +
+      '<div class="field-row">' +
+        '<div class="field">' +
+          '<span class="field-label">Discount rate (cost of capital)</span>' +
+          '<div class="pct-input"><input type="number" step="0.1" id="discountRate" value="' + state.discountRatePct + '"><span>%</span></div>' +
+          buildDiscountCalcHtml() +
+        '</div>' +
+        '<div class="field field-secondary">' +
+          '<span class="field-label">Reinvestment rate <span class="field-hint">for MIRR</span></span>' +
+          '<div class="pct-input"><input type="number" step="0.1" id="reinvestRate" value="' + state.reinvestRatePct + '"><span>%</span></div>' +
+          buildReinvestCalcHtml() +
+        '</div>' +
+      '</div>' +
+      '<div class="cf-table">' +
+        '<div class="cf-row cf-header"><span>Year</span><span>Net cash flow</span><span></span></div>' +
+        rowsHtml +
+      '</div>' +
+      '<button type="button" class="btn" id="addYearBtn">+ Add year</button>';
+
+    document.getElementById('projectName').addEventListener('input', function () { state.projectName = this.value; renderResults(); });
+    document.getElementById('discountRate').addEventListener('input', function () {
+      var v = parseFloat(this.value);
+      state.discountRatePct = this.value === '' ? NaN : (isFinite(v) ? v : NaN);
+      state.discountTouched = true;
+      this.classList.toggle('invalid', !(isFinite(state.discountRatePct) && state.discountRatePct > -100));
+      renderResults();
+    });
+    document.getElementById('reinvestRate').addEventListener('input', function () {
+      var v = parseFloat(this.value);
+      state.reinvestRatePct = this.value === '' ? NaN : (isFinite(v) ? v : NaN);
+      state.reinvestTouched = true;
+      renderResults();
+    });
+    bindRateCalculators(host);
+    host.querySelectorAll('.cf-input').forEach(function (inp) {
+      inp.addEventListener('input', function () {
+        var idx = parseInt(this.getAttribute('data-index'), 10);
+        var v = parseFloat(this.value);
+        state.cashFlows[idx] = isFinite(v) ? v : 0;
+        renderResults();
+      });
+    });
+    host.querySelectorAll('.cf-remove').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var idx = parseInt(this.getAttribute('data-index'), 10);
+        state.cashFlows.splice(idx, 1);
+        renderForm();
+        renderResults();
+      });
+    });
+    document.getElementById('addYearBtn').addEventListener('click', function () {
+      state.cashFlows.push(0);
+      renderForm();
+      renderResults();
+      var inputs = host.querySelectorAll('.cf-input');
+      var last = inputs[inputs.length - 1];
+      if (last) last.focus();
+    });
+  }
+
+  function init() {
+    var app = document.getElementById('app');
+    app.innerHTML =
+      '<div class="card">' +
+        '<p class="eyebrow">Capital budgeting</p>' +
+        '<h1 class="display">Project Appraisal</h1>' +
+        '<p class="subtitle">Discount your cash flows, weigh the measures, decide whether to move forward.</p>' +
+      '</div>' +
+      '<div class="card" id="formCard"></div>' +
+      '<div id="resultsHost"></div>' +
+      '<div id="vizTooltip" class="viz-tooltip" role="status" aria-live="polite"></div>';
+    syncDiscountFromCalculator();
+    syncReinvestFromCalculator();
+    renderForm();
+    renderResults();
+  }
+
+  init();
+})();
+</script>
